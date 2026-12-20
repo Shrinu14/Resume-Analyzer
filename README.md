@@ -1,62 +1,63 @@
-# 🧠 AI Resume Analyzer with FastAPI + Ollama + LangChain
+# Fitmark
 
-A production-ready, containerized application that analyzes resumes and provides intelligent suggestions using LLMs via Ollama and LangChain. It supports resume parsing, improvement tips, and language feedback using `language_tool_python`.
+Fitmark checks how well a resume matches a job description. It scores the match, lists skill gaps, checks structure and language, and suggests improvements.
 
----
+## Repository layout
 
-## 🚀 Features
+```
+backend/    FastAPI service: resume parsing, matching, scoring, LLM feedback
+frontend/   Static web app (deploy to Vercel)
+render.yaml Render blueprint for the backend
+```
 
-- Upload and analyze resumes (PDF/DOCX/TXT)
-- Get AI-generated suggestions for improvement (tone, structure, content)
-- Grammar feedback using LanguageTool
-- Powered by `llama3.1` LLM (via [Ollama](https://ollama.com))
-- Built with FastAPI + Docker + LangChain
-- REST API with Swagger docs
-- LanguageTool + spaCy for NLP
-- Ready for CI/CD pipelines
+## Backend
 
----
+### Requirements
+- Python 3.11
+- Docker (recommended), or uv for a local virtualenv
+- Java (LanguageTool grammar checks) and Tesseract (OCR) if running without Docker
 
-## 🛠 Tech Stack
-
-| Layer        | Tools Used                             |
-|--------------|----------------------------------------|
-| Backend      | FastAPI, LangChain, Uvicorn            |
-| LLM Inference| Ollama (LLaMA 3.1)                     |
-| NLP Tools    | spaCy, LanguageTool                    |
-| Parsing      | `pdfminer`, `docx`, `tesseract-ocr`    |
-| Packaging    | Docker, Python 3.11                    |
-| CI/CD        | GitHub Actions                         |
-
----
-
-## 📦 Setup
-
-### 1. Prerequisites
-
-- Python 3.11+
-- Docker
-- [Ollama installed and running](https://ollama.com)
-- (Optional) `uv` for dependency management:  
-  `curl -LsSf https://astral.sh/uv/install.sh | sh`
-
----
-
-### 2. Clone the repo
-
+### Run with Docker
 ```bash
-git clone https://github.com/Shrinu14/Resume-Analyzer.git
-cd Resume-Analyzer
+cd backend
+cp .env.example .env        # fill in values; never commit .env
+docker build -t fitmark-backend .
+docker run --env-file .env -p 8001:8001 fitmark-backend
+```
+API docs: http://localhost:8001/docs · Health check: `GET /ping`
 
-### 3. Run with Docker
-Make sure Ollama is running at http://localhost:11434
-docker build -t resume-analyzer .
-docker run -p 8080:8080 resume-analyzer
+### Run tests
+```bash
+cd backend
+uv pip install --system -r requirements.txt pytest
+pytest
+```
 
+### Configuration
 
-### 4. Access the API
-Swagger UI: http://localhost:8080/docs
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string |
+| `BEDROCK_MODEL_ID` | AWS Bedrock model used for feedback (checked first) |
+| `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | AWS credentials for Bedrock (read from environment only) |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI fallback for feedback |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Local Ollama fallback for feedback |
 
-Health check: GET /ping
+Secrets belong in your host's secret settings, never in code or in Git.
 
-Analyze Resume: POST /analyze/ (upload file + JD)
+### Endpoints
+- `GET /ping`: health check
+- `POST /analyze/`: multipart form with `file` (PDF, DOCX, JPG, PNG) and `jd_text`
+
+## Frontend
+
+The frontend is a single static page in `frontend/index.html`. Set `API_BASE` at the top of its script to your backend URL, then open the file locally or deploy the `frontend/` folder to Vercel.
+
+## Deployment
+
+- **Backend (Render):** connect this repo and use `render.yaml`. Add the secret variables in the Render dashboard.
+- **Frontend (Vercel):** import the repo, set the root directory to `frontend`, and deploy. No build step is needed.
+
+## License
+
+See LICENSE.

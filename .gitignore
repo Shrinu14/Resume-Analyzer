@@ -1,8 +1,9 @@
-# examples—adjust for your stack
+.env
 __pycache__/
 *.pyc
 *.log
-.env
 .venv/
 node_modules/
-.idea/ .vscode/
+.vercel/
+.idea/
+.vscode/
