@@ -32,6 +32,7 @@ cd backend
 uv pip install --system -r requirements.txt pytest
 pytest
 ```
+`tests/test_ats.py` runs without the AI services. `tests/test_health.py` imports the full API, so it needs the complete install.
 
 ### Configuration
 
@@ -47,7 +48,12 @@ Secrets belong in your host's secret settings, never in code or in Git.
 
 ### Endpoints
 - `GET /ping`: health check
-- `POST /analyze/`: multipart form with `file` (PDF, DOCX, JPG, PNG) and `jd_text`
+- `POST /analyze/`: match score. Multipart form with `file` (PDF, DOCX, JPG, PNG) and `jd_text`
+- `POST /ats/score`: ATS-style checklist with score, tips, font check and keyword gaps. Multipart form with `file` and optional `jd_text`
+- `POST /resume/extract`: returns the resume text and fonts so the client can reuse them
+- `POST /chat`: stateless resume coach. JSON body with `resume_text`, optional `jd_text`, and `messages` (alternating user and assistant turns). Nothing is stored on the server
+
+The ATS score is a practical checklist, not the score of any specific company's applicant tracking system.
 
 ## Frontend
 

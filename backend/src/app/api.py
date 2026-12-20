@@ -2,8 +2,13 @@ import os
 from fastapi import FastAPI, UploadFile, Form, File
 from fastapi.middleware.cors import CORSMiddleware
 from tempfile import NamedTemporaryFile
+from typing import List, Literal, Optional
+from pydantic import BaseModel, Field
 from main import analyze_resume_pipeline
-from src.app.utils import infer_file_type
+from src.app.utils import infer_file_type, clean_text
+from src.app.parser import extract_text
+from src.app.ats import analyze_ats, pdf_fonts, docx_fonts
+from src.app.assistant import answer_chat
 
 app = FastAPI(
     title="Resume Analyzer API",
@@ -47,3 +52,71 @@ async def analyze_resume(file: UploadFile = File(...), jd_text: str = Form(...))
         # request. Clean it up regardless of success/failure.
         if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+
+async def _with_upload(file: UploadFile):
+    """Saves an upload to a temp file and returns (path, file_type)."""
+    file_type = infer_file_type(file.filename)
+    with NamedTemporaryFile(delete=False, suffix=f".{file_type}") as tmp:
+        tmp.write(await file.read())
+        return tmp.name, file_type
+
+
+def _remove(path):
+    if path and os.path.exists(path):
+        os.remove(path)
+
+
+@app.post("/resume/extract")
+async def extract_resume(file: UploadFile = File(...)):
+    """Returns the resume text and fonts so the client can reuse them without re-uploading."""
+    path, file_type = await _with_upload(file)
+    try:
+        text = clean_text(extract_text(path, file_type) or "")
+        if file_type == "pdf":
+            fonts = pdf_fonts(path)
+        elif file_type == "docx":
+            fonts = docx_fonts(path)
+        else:
+            fonts = []
+        return {"text": text, "fonts": fonts, "file_type": file_type}
+    finally:
+        _remove(path)
+
+
+@app.post("/ats/score")
+async def ats_score(file: UploadFile = File(...), jd_text: str = Form("")):
+    """ATS-style checklist with score, tips, and keyword gaps against the job description."""
+    path, file_type = await _with_upload(file)
+    try:
+        text = clean_text(extract_text(path, file_type) or "")
+        if file_type == "pdf":
+            fonts = pdf_fonts(path)
+        elif file_type == "docx":
+            fonts = docx_fonts(path)
+        else:
+            fonts = []
+        return analyze_ats(text, fonts, file_type, jd_text or None)
+    finally:
+        _remove(path)
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    resume_text: str = Field(min_length=50, max_length=30000)
+    jd_text: Optional[str] = Field(default=None, max_length=12000)
+    messages: List[ChatMessage] = Field(min_length=1, max_length=30)
+
+
+@app.post("/chat")
+async def chat(req: ChatRequest):
+    """Stateless resume coach turn. The client sends the resume and recent messages each time."""
+    if req.messages[-1].role != "user":
+        return {"error": "The last message must be from the user."}
+    reply = answer_chat(req.resume_text, req.jd_text, [m.model_dump() for m in req.messages])
+    return {"reply": reply}
+
