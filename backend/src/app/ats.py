@@ -17,7 +17,10 @@ a an and are as at be but by for from has have in into is it its of on or that t
 their this to was we were will with you your our using use used able across per
 experience years year work working role team teams strong good ability including
 must should would may can plus etc such within other more about who what when
-where which while also make made new help helps the and
+where which while also make made new help helps the and required requirements
+senior junior engineer engineers engineering system systems design designing
+responsibilities preferred candidate ideal knowledge understanding build building
+ship excellent communication skills join opportunity looking hiring company
 """.split())
 
 WEIGHTS = {

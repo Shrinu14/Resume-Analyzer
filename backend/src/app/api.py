@@ -1,5 +1,5 @@
 import os
-from fastapi import FastAPI, UploadFile, Form, File
+from fastapi import FastAPI, UploadFile, Form, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from tempfile import NamedTemporaryFile
 from typing import List, Literal, Optional
@@ -116,7 +116,7 @@ class ChatRequest(BaseModel):
 async def chat(req: ChatRequest):
     """Stateless resume coach turn. The client sends the resume and recent messages each time."""
     if req.messages[-1].role != "user":
-        return {"error": "The last message must be from the user."}
+        raise HTTPException(status_code=400, detail="The last message must be from the user.")
     reply = answer_chat(req.resume_text, req.jd_text, [m.model_dump() for m in req.messages])
     return {"reply": reply}
 

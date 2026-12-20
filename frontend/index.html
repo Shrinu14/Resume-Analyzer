@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fitmark</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --primary: #0E4D5C;
@@ -321,8 +322,9 @@
   }));
 
   function needResume() {
+    if (state.file) return false;
     alert("Upload your resume first.");
-    return !state.file;
+    return true;
   }
 
   // ---------- Match ----------
@@ -432,7 +434,8 @@
 
   async function sendMessage(text) {
     if (!text.trim()) return;
-    if (!state.resumeText) return alert("Upload your resume first so the coach can read it.");
+    if (!state.file) return alert("Upload your resume first so the coach can read it.");
+    if (!state.resumeText) return alert("Your resume is still being read. Try again in a moment.");
     state.chat.push({ role: "user", content: text });
     addBubble("user", text);
     const pending = addBubble("assistant", "Thinking...", true);
