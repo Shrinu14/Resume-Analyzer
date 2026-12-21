@@ -25,11 +25,13 @@ from src.app.skills import SKILL_ALIASES
 # profile sentence does not count. PDF text often has headings inline, so no
 # line anchors are used.
 _START_UPPER = re.compile(
-    r"\b(PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|CAREER HISTORY|EMPLOYMENT HISTORY"
+    r"\b(PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|CAREER HISTORY"
+    r"|EMPLOYMENT HISTORY"
     r"|EXPERIENCE|PROJECTS)\b"
 )
 _START_TITLE = re.compile(
-    r"\b(Professional Experience|Work Experience|Work History|Career History|Employment History"
+    r"\b(Professional Experience|Work Experience|Work History|Career History"
+    r"|Employment History"
     r"|Experience|Projects)\b"
 )
 _END_UPPER = re.compile(
