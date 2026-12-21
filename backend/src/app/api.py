@@ -9,7 +9,8 @@ from src.app.utils import infer_file_type, clean_text
 from src.app.parser import extract_text
 from src.app.ats import analyze_ats, pdf_fonts, docx_fonts
 from src.app.assistant import answer_chat
-from src.app.gaps import ROLE_PROFILES, role_gaps, jd_gaps
+from src.app.gaps import role_gaps, jd_gaps
+from src.app.roles import ROLE_CATEGORIES, ROLE_PROFILES
 
 app = FastAPI(
     title="Resume Analyzer API",
@@ -124,8 +125,11 @@ async def chat(req: ChatRequest):
 
 @app.get("/gaps/roles")
 async def list_roles():
-    """Role names available for the role-based gap analysis."""
-    return {"roles": list(ROLE_PROFILES.keys())}
+    """Roles for the role-based gap analysis, grouped by category.
+
+    `roles` is the flat list of names, kept for older clients.
+    """
+    return {"categories": ROLE_CATEGORIES, "roles": list(ROLE_PROFILES.keys())}
 
 
 async def _resume_text(file: UploadFile):

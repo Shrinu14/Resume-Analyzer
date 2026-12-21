@@ -296,6 +296,7 @@
         <button type="button" id="modeJd" aria-pressed="false">By job description</button>
       </div>
       <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+        <select id="categorySelect" aria-label="Category"></select>
         <select id="roleSelect" aria-label="Role"></select>
         <button class="btn" id="runGaps">Find gaps</button>
       </div>
@@ -508,6 +509,7 @@
     $("modeRole").setAttribute("aria-pressed", mode === "role");
     $("modeJd").setAttribute("aria-pressed", mode === "jd");
     $("roleSelect").classList.toggle("hidden", mode !== "role");
+    $("categorySelect").classList.toggle("hidden", mode !== "role");
     $("gapHelp").textContent = mode === "role"
       ? "Compares your resume with the skills commonly expected for the role you pick. It is a benchmark, not a specific employer's list."
       : "Compares your resume with the skills named in the job description above.";
@@ -515,15 +517,28 @@
   $("modeRole").addEventListener("click", () => setGapMode("role"));
   $("modeJd").addEventListener("click", () => setGapMode("jd"));
 
+  let roleCategories = [];
+
+  function fillRoles(categoryName) {
+    const cat = roleCategories.find((c) => c.name === categoryName) || roleCategories[0];
+    $("roleSelect").innerHTML = cat ? cat.roles.map((r) => `<option>${esc(r)}</option>`).join("") : "";
+  }
+
   async function loadRoles() {
-    const select = $("roleSelect");
-    let roles = ["AI Engineer", "Senior AI Engineer / Tech Lead", "AI Architect", "ML Engineer", "Backend Engineer (Python)"];
+    const categorySelect = $("categorySelect");
     try {
       const res = await fetch(`${API_BASE}/gaps/roles`);
-      if (res.ok) roles = (await res.json()).roles || roles;
-    } catch (e) { /* keep fallback list */ }
-    select.innerHTML = roles.map((r) => `<option>${esc(r)}</option>`).join("");
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      roleCategories = (await res.json()).categories || [];
+    } catch (e) {
+      roleCategories = [];
+      categorySelect.innerHTML = '<option>Roles could not be loaded</option>';
+      return;
+    }
+    categorySelect.innerHTML = roleCategories.map((c) => `<option>${esc(c.name)}</option>`).join("");
+    fillRoles(categorySelect.value);
   }
+  $("categorySelect").addEventListener("change", (e) => fillRoles(e.target.value));
   loadRoles();
 
   function gapItems(list, cls, withAdvice) {

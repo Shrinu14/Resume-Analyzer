@@ -51,8 +51,8 @@ Secrets belong in your host's secret settings, never in code or in Git.
 - `POST /analyze/`: match score. Multipart form with `file` (PDF, DOCX, JPG, PNG) and `jd_text`
 - `POST /ats/score`: ATS-style checklist with score, tips, font check and keyword gaps. Multipart form with `file` and optional `jd_text`
 - `POST /resume/extract`: returns the resume text and fonts so the client can reuse them
-- `GET /gaps/roles`: role names for the role-based gap analysis.
-- `POST /gaps/role`: resume file + `role`. Compares the resume with a benchmark skill profile for that role (no job description).
+- `GET /gaps/roles`: roles for the role-based gap analysis, grouped into 14 categories (technology, sales, marketing, finance, HR, operations, customer support, healthcare, education, legal, design, project and administration, real estate and construction, hospitality and retail). `roles` is the flat list.
+- `POST /gaps/role`: resume file + `role`. Compares the resume with a benchmark skill profile for that role (no job description). Profiles live in `backend/src/app/roles.py`; the skill vocabulary lives in `backend/src/app/skills.py`.
 - `POST /gaps/jd`: resume file + `jd_text`. Compares the resume with the skills named in a job description; repeated terms are marked high priority.
 - `POST /chat`: stateless resume coach. JSON body with `resume_text`, optional `jd_text`, and `messages` (alternating user and assistant turns). Nothing is stored on the server
 
