@@ -33,11 +33,10 @@
   /* Top bar and hero */
   .topbar { background: var(--primary); color: var(--white); }
   .topbar .wrap { display: flex; align-items: center; gap: 10px; padding-top: 18px; padding-bottom: 18px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
-  .brand-mark {
-    width: 30px; height: 30px; border-radius: 8px; background: var(--accent);
-    display: grid; place-items: center; color: var(--primary); font-weight: 800;
-  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { display: block; flex-shrink: 0; }
+  .wordmark { display: flex; flex-direction: column; line-height: 1.1; font-weight: 750; font-size: 1.25rem; letter-spacing: 0.2px; }
+  .wordmark small { font-weight: 500; font-size: 0.72rem; opacity: 0.8; letter-spacing: 1.2px; text-transform: uppercase; margin-top: 3px; }
   .hero { background: var(--primary); color: var(--white); padding: 24px 0 96px; }
   .hero h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; font-weight: 750; max-width: 760px; }
 
@@ -145,6 +144,30 @@
   .composer textarea { min-height: 52px; max-height: 160px; border-radius: 12px; }
   .note { margin-top: 12px; color: var(--muted); font-size: 0.85rem; }
 
+  /* Gap analysis */
+  .seg { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
+  .seg button {
+    background: transparent; border: none; border-radius: 999px; padding: 8px 16px;
+    font: inherit; font-weight: 600; color: var(--primary); cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: var(--white); }
+  .gap-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  select {
+    font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--white); color: var(--ink); min-width: 240px;
+  }
+  .gap-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+  @media (max-width: 900px) { .gap-cols { grid-template-columns: 1fr; } }
+  .gap-item { border-left: 4px solid var(--line); padding: 10px 12px; background: var(--white); border-radius: 8px; margin-bottom: 10px; }
+  .gap-item.missing { border-left-color: var(--warn); }
+  .gap-item.weak { border-left-color: var(--accent); }
+  .gap-item.covered { border-left-color: var(--primary); }
+  .gap-item strong { color: var(--ink); }
+  .gap-item p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+  .prio { font-size: 0.75rem; font-weight: 700; color: var(--warn); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .gap-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .gap-count { font-weight: 700; color: var(--primary); }
+
   footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 0 24px 32px; }
 </style>
 </head>
@@ -153,8 +176,25 @@
 <header class="topbar">
   <div class="wrap">
     <div class="brand">
-      <span class="brand-mark">F</span>
-      <span>Fitmark</span>
+      <svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+        <defs>
+          <linearGradient id="scanBeam" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#19B5C7" stop-opacity="0"/>
+            <stop offset="0.5" stop-color="#19B5C7" stop-opacity="1"/>
+            <stop offset="1" stop-color="#19B5C7" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="38" height="38" rx="11" fill="#E6EEF5"/>
+        <rect x="11" y="6" width="18" height="24" rx="2.5" fill="#FFFFFF" stroke="#0E4D5C" stroke-width="1.5"/>
+        <rect x="14" y="10" width="9" height="2" rx="1" fill="#0E4D5C"/>
+        <rect x="14" y="14.5" width="12" height="1.4" rx=".7" fill="#5B7DB1"/>
+        <rect x="14" y="17.5" width="10" height="1.4" rx=".7" fill="#5B7DB1"/>
+        <rect x="14" y="20.5" width="12" height="1.4" rx=".7" fill="#5B7DB1"/>
+        <rect x="9" y="22.2" width="22" height="2.6" rx="1.3" fill="url(#scanBeam)"/>
+        <path d="M9 31.5 H31" stroke="#0E4D5C" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 2"/>
+        <rect x="11" y="32.5" width="18" height="4" rx="2" fill="#19B5C7" opacity="0.2"/>
+      </svg>
+      <span class="wordmark">Fitmark<small>Resume scanner</small></span>
     </div>
   </div>
 </header>
@@ -190,6 +230,7 @@
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-tab="match">Match score</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="ats">ATS check</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="gaps">Gap analysis</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="coach">Resume coach</button>
   </div>
 
@@ -243,6 +284,38 @@
           <h3 style="margin-top:18px">Fonts detected</h3>
           <div class="chips" id="fonts"></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gap analysis -->
+  <section class="panel hidden" data-panel="gaps">
+    <div class="gap-controls">
+      <div class="seg" role="group" aria-label="Gap mode">
+        <button type="button" id="modeRole" aria-pressed="true">By role</button>
+        <button type="button" id="modeJd" aria-pressed="false">By job description</button>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+        <select id="roleSelect" aria-label="Role"></select>
+        <button class="btn" id="runGaps">Find gaps</button>
+      </div>
+    </div>
+    <p class="muted" id="gapHelp" style="margin:14px 0 0">Compares your resume with the skills commonly expected for the role you pick. It is a benchmark, not a specific employer's list.</p>
+    <div id="gapResults" class="hidden">
+      <div class="verdict" style="margin-top:22px">
+        <div class="ring" id="gapRing"><div class="ring-inner"><div>
+          <div class="ring-value" id="gapValue">--</div>
+          <div class="ring-label">covered</div>
+        </div></div></div>
+        <div class="verdict-text">
+          <h2 id="gapTitle"></h2>
+          <p id="gapBody"></p>
+        </div>
+      </div>
+      <div class="gap-cols">
+        <div class="card"><div class="gap-head"><h3 style="margin:0">Missing</h3><span class="gap-count" id="missingCount"></span></div><div id="missingList"></div></div>
+        <div class="card"><div class="gap-head"><h3 style="margin:0">Weak</h3><span class="gap-count" id="weakCount"></span></div><div id="weakList"></div></div>
+        <div class="card"><div class="gap-head"><h3 style="margin:0">Covered</h3><span class="gap-count" id="coveredCount"></span></div><div id="coveredList"></div></div>
       </div>
     </div>
   </section>
@@ -419,6 +492,84 @@
       alert("Could not run the ATS check. " + err.message);
     } finally {
       btn.disabled = false; btn.textContent = "Run ATS check";
+    }
+  });
+
+  // ---------- Gap analysis ----------
+  const gapState = { mode: "role" };
+
+  function setGapMode(mode) {
+    gapState.mode = mode;
+    $("modeRole").setAttribute("aria-pressed", mode === "role");
+    $("modeJd").setAttribute("aria-pressed", mode === "jd");
+    $("roleSelect").classList.toggle("hidden", mode !== "role");
+    $("gapHelp").textContent = mode === "role"
+      ? "Compares your resume with the skills commonly expected for the role you pick. It is a benchmark, not a specific employer's list."
+      : "Compares your resume with the skills named in the job description above.";
+  }
+  $("modeRole").addEventListener("click", () => setGapMode("role"));
+  $("modeJd").addEventListener("click", () => setGapMode("jd"));
+
+  async function loadRoles() {
+    const select = $("roleSelect");
+    let roles = ["AI Engineer", "Senior AI Engineer / Tech Lead", "AI Architect", "ML Engineer", "Backend Engineer (Python)"];
+    try {
+      const res = await fetch(`${API_BASE}/gaps/roles`);
+      if (res.ok) roles = (await res.json()).roles || roles;
+    } catch (e) { /* keep fallback list */ }
+    select.innerHTML = roles.map((r) => `<option>${esc(r)}</option>`).join("");
+  }
+  loadRoles();
+
+  function gapItems(list, cls, withAdvice) {
+    if (!list.length) return '<p class="empty">None</p>';
+    return list.map((g) => {
+      const prio = g.priority === "high" ? '<span class="prio">High priority</span>' : "";
+      return `<div class="gap-item ${cls}"><strong>${esc(g.skill)}</strong>${prio}` +
+        (withAdvice && g.advice ? `<p>${esc(g.advice)}</p>` : "") + `</div>`;
+    }).join("");
+  }
+
+  function renderGaps(out) {
+    const p = out.coverage;
+    $("gapRing").style.setProperty("--pct", p);
+    $("gapValue").textContent = p + "%";
+    $("gapTitle").textContent = out.mode === "role" ? `Gaps for ${out.role}` : "Gaps for this job";
+    $("gapBody").textContent = `${out.covered.length} of ${out.total_skills} skills are shown in your experience. `
+      + `${out.missing.length} are missing and ${out.weak.length} are only mentioned without evidence.`;
+    $("missingCount").textContent = out.missing.length;
+    $("weakCount").textContent = out.weak.length;
+    $("coveredCount").textContent = out.covered.length;
+    $("missingList").innerHTML = gapItems(out.missing, "missing", true);
+    $("weakList").innerHTML = gapItems(out.weak, "weak", true);
+    $("coveredList").innerHTML = gapItems(out.covered, "covered", false);
+    $("gapResults").classList.remove("hidden");
+  }
+
+  $("runGaps").addEventListener("click", async () => {
+    if (needResume()) return;
+    const btn = $("runGaps");
+    btn.disabled = true; btn.textContent = "Finding gaps...";
+    const body = new FormData();
+    body.append("file", state.file);
+    let url;
+    if (gapState.mode === "role") {
+      body.append("role", $("roleSelect").value);
+      url = `${API_BASE}/gaps/role`;
+    } else {
+      const jd = $("jd").value.trim();
+      if (jd.length < 40) { btn.disabled = false; btn.textContent = "Find gaps"; return alert("Paste the full job description in the box above first."); }
+      body.append("jd_text", jd);
+      url = `${API_BASE}/gaps/jd`;
+    }
+    try {
+      const res = await fetch(url, { method: "POST", body });
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      renderGaps(await res.json());
+    } catch (err) {
+      alert("Could not find gaps. " + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = "Find gaps";
     }
   });
 

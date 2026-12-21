@@ -9,6 +9,7 @@ from src.app.utils import infer_file_type, clean_text
 from src.app.parser import extract_text
 from src.app.ats import analyze_ats, pdf_fonts, docx_fonts
 from src.app.assistant import answer_chat
+from src.app.gaps import ROLE_PROFILES, role_gaps, jd_gaps
 
 app = FastAPI(
     title="Resume Analyzer API",
@@ -119,4 +120,37 @@ async def chat(req: ChatRequest):
         raise HTTPException(status_code=400, detail="The last message must be from the user.")
     reply = answer_chat(req.resume_text, req.jd_text, [m.model_dump() for m in req.messages])
     return {"reply": reply}
+
+
+@app.get("/gaps/roles")
+async def list_roles():
+    """Role names available for the role-based gap analysis."""
+    return {"roles": list(ROLE_PROFILES.keys())}
+
+
+async def _resume_text(file: UploadFile):
+    path, file_type = await _with_upload(file)
+    try:
+        return clean_text(extract_text(path, file_type) or "")
+    finally:
+        _remove(path)
+
+
+@app.post("/gaps/role")
+async def gaps_for_role(file: UploadFile = File(...), role: str = Form(...)):
+    """Gaps against a benchmark skill profile for a role (no job description needed)."""
+    text = await _resume_text(file)
+    try:
+        return role_gaps(text, role)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Unknown role. Call GET /gaps/roles for the list.")
+
+
+@app.post("/gaps/jd")
+async def gaps_for_job(file: UploadFile = File(...), jd_text: str = Form(...)):
+    """Gaps against the skills named in a specific job description."""
+    if len(jd_text.strip()) < 40:
+        raise HTTPException(status_code=400, detail="Paste the full job description.")
+    text = await _resume_text(file)
+    return jd_gaps(text, jd_text)
 
