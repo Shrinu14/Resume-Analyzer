@@ -11,6 +11,7 @@ from src.app.ats import analyze_ats, pdf_fonts, docx_fonts
 from src.app.assistant import answer_chat
 from src.app.gaps import role_gaps, jd_gaps
 from src.app.roles import ROLE_CATEGORIES, ROLE_PROFILES
+from src.app import careers
 
 app = FastAPI(
     title="Resume Analyzer API",
@@ -72,7 +73,10 @@ def _remove(path):
 @app.post("/resume/extract")
 async def extract_resume(file: UploadFile = File(...)):
     """Returns the resume text and fonts so the client can reuse them without re-uploading."""
-    path, file_type = await _with_upload(file)
+    try:
+        path, file_type = await _with_upload(file)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc) or "Unsupported file type.")
     try:
         text = clean_text(extract_text(path, file_type) or "")
         if file_type == "pdf":
@@ -82,6 +86,11 @@ async def extract_resume(file: UploadFile = File(...)):
         else:
             fonts = []
         return {"text": text, "fonts": fonts, "file_type": file_type}
+    except (RuntimeError, ValueError):
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read this file. Upload a PDF, DOCX or image of your resume.",
+        )
     finally:
         _remove(path)
 
@@ -133,9 +142,18 @@ async def list_roles():
 
 
 async def _resume_text(file: UploadFile):
-    path, file_type = await _with_upload(file)
+    """Text of an uploaded resume. Unsupported or unreadable files give a 400."""
+    try:
+        path, file_type = await _with_upload(file)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc) or "Unsupported file type.")
     try:
         return clean_text(extract_text(path, file_type) or "")
+    except (RuntimeError, ValueError):
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read this file. Upload a PDF, DOCX or image of your resume.",
+        )
     finally:
         _remove(path)
 
@@ -155,6 +173,43 @@ async def gaps_for_job(file: UploadFile = File(...), jd_text: str = Form(...)):
     """Gaps against the skills named in a specific job description."""
     if len(jd_text.strip()) < 40:
         raise HTTPException(status_code=400, detail="Paste the full job description.")
+    if len(jd_text) > 20000:
+        raise HTTPException(status_code=400, detail="Job description is too long (20,000 characters maximum).")
     text = await _resume_text(file)
     return jd_gaps(text, jd_text)
+
+
+@app.get("/careers/qualifications")
+async def career_qualifications():
+    """Qualifications the career guide covers."""
+    return {"qualifications": careers.list_qualifications()}
+
+
+@app.get("/careers/search")
+async def career_search(q: str = "", priority: str = "balanced"):
+    """Qualifications matching a course name or keyword, best match first."""
+    try:
+        return {"query": q, "results": careers.search(q, priority)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/careers/guide/{qualification_id}")
+async def career_guide(qualification_id: str, priority: str = "balanced"):
+    """Jobs for one qualification, sorted by the chosen priority."""
+    try:
+        return careers.guide(qualification_id, priority)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Unknown qualification. See GET /careers/qualifications.")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/careers/rank")
+async def career_rank(priority: str = "wealth", limit: int = 10):
+    """Top careers across all qualifications for the chosen priority."""
+    try:
+        return {"priority": priority, "results": careers.rank_careers(priority, min(max(limit, 1), 30))}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 

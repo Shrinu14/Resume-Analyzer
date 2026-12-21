@@ -53,6 +53,11 @@ Secrets belong in your host's secret settings, never in code or in Git.
 - `POST /resume/extract`: returns the resume text and fonts so the client can reuse them
 - `GET /gaps/roles`: roles for the role-based gap analysis, grouped into 14 categories (technology, sales, marketing, finance, HR, operations, customer support, healthcare, education, legal, design, project and administration, real estate and construction, hospitality and retail). `roles` is the flat list.
 - `POST /gaps/role`: resume file + `role`. Compares the resume with a benchmark skill profile for that role (no job description). Profiles live in `backend/src/app/roles.py`; the skill vocabulary lives in `backend/src/app/skills.py`.
+- `GET /careers/qualifications`: qualifications the career guide covers.
+- `GET /careers/search?q=&priority=`: qualifications matching a course name or keyword, best match first.
+- `GET /careers/guide/{id}?priority=`: jobs for one qualification, sorted by `balanced`, `wealth` (earning potential) or `balance` (work-life balance), with entry path and further study.
+- `GET /careers/rank?priority=&limit=`: top careers across all qualifications.
+Career ratings are general tiers, not salary figures. The knowledge base is in `backend/src/app/careers.py`.
 - `POST /gaps/jd`: resume file + `jd_text`. Compares the resume with the skills named in a job description; repeated terms are marked high priority.
 - `POST /chat`: stateless resume coach. JSON body with `resume_text`, optional `jd_text`, and `messages` (alternating user and assistant turns). Nothing is stored on the server
 

@@ -168,6 +168,28 @@
   .gap-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
   .gap-count { font-weight: 700; color: var(--primary); }
 
+  /* Career guide */
+  .career-search { display: flex; gap: 10px; flex: 1; flex-wrap: wrap; }
+  .career-search input {
+    flex: 1; min-width: 240px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); font: inherit; background: var(--white); color: var(--ink);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--white); color: var(--primary);
+    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.88rem; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .career-job { background: var(--white); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; border-left: 4px solid var(--accent); }
+  .career-job h4 { margin: 0 0 2px; color: var(--ink); }
+  .career-job .sector { color: var(--muted); font-size: 0.9rem; }
+  .career-job .ratings { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; font-size: 0.88rem; color: var(--muted); }
+  .dots { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 6px; }
+  .dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .dots span.on { background: var(--primary); }
+  .career-job p { margin: 8px 0 0; color: var(--ink); font-size: 0.95rem; }
+  .career-note { color: var(--muted); font-size: 0.85rem; margin-top: 14px; }
+
   footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 0 24px 32px; }
 </style>
 </head>
@@ -231,6 +253,7 @@
     <button class="tab" role="tab" aria-selected="true" data-tab="match">Match score</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="ats">ATS check</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="gaps">Gap analysis</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="careers">Career guide</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="coach">Resume coach</button>
   </div>
 
@@ -318,6 +341,42 @@
         <div class="card"><div class="gap-head"><h3 style="margin:0">Weak</h3><span class="gap-count" id="weakCount"></span></div><div id="weakList"></div></div>
         <div class="card"><div class="gap-head"><h3 style="margin:0">Covered</h3><span class="gap-count" id="coveredCount"></span></div><div id="coveredList"></div></div>
       </div>
+    </div>
+  </section>
+
+  <!-- Career guide -->
+  <section class="panel hidden" data-panel="careers">
+    <div class="gap-controls">
+      <div class="career-search">
+        <input id="careerQuery" placeholder="e.g. hotel management, B.Tech, MBA, nursing" aria-label="Course or keyword">
+        <button class="btn" id="careerSearch">Explore</button>
+      </div>
+      <div class="seg" role="group" aria-label="What matters most">
+        <button type="button" id="prioBalanced" aria-pressed="true" data-priority="balanced">Balanced</button>
+        <button type="button" id="prioWealth" aria-pressed="false" data-priority="wealth">Earning potential</button>
+        <button type="button" id="prioBalance" aria-pressed="false" data-priority="balance">Work-life balance</button>
+      </div>
+    </div>
+    <div class="chips" id="careerChips"></div>
+    <p class="muted" id="careerHelp" style="margin:14px 0 0">Search a course to see the jobs it leads to, how each job rates on earning potential and work-life balance, and how to get started.</p>
+    <div id="careerResults" class="hidden" style="margin-top:20px">
+      <div class="card">
+        <h2 id="careerName" style="margin:0 0 6px"></h2>
+        <p class="muted" id="careerLevel" style="margin:0 0 12px"></p>
+        <p id="careerSummary" style="margin:0 0 12px"></p>
+        <p style="margin:0 0 8px"><strong>How to start:</strong> <span id="careerEntry"></span></p>
+        <p style="margin:0"><strong>Further study:</strong> <span id="careerStudy"></span></p>
+        <div class="chips" id="careerRelated"></div>
+      </div>
+      <h3 style="margin:22px 0 10px">Jobs for this course</h3>
+      <div id="careerJobs"></div>
+      <p class="career-note" id="careerDisclaimer"></p>
+    </div>
+    <div class="card" style="margin-top:24px">
+      <div class="gap-head"><h3 style="margin:0">Top careers across all courses</h3>
+        <button class="btn" id="careerTop">Show top careers</button></div>
+      <p class="muted" style="margin:0 0 10px">Ranked by the priority chosen above.</p>
+      <div id="careerTopList"></div>
     </div>
   </section>
 
@@ -555,8 +614,14 @@
     $("gapRing").style.setProperty("--pct", p);
     $("gapValue").textContent = p + "%";
     $("gapTitle").textContent = out.mode === "role" ? `Gaps for ${out.role}` : "Gaps for this job";
-    $("gapBody").textContent = `${out.covered.length} of ${out.total_skills} skills are shown in your experience. `
-      + `${out.missing.length} are missing and ${out.weak.length} are only mentioned without evidence.`;
+    if (out.total_skills === 0) {
+      $("gapBody").textContent = out.mode === "jd"
+        ? "No skills we track were found in this job description. Add the skills it lists, or use the By role mode."
+        : "This role has no benchmark skills to compare.";
+    } else {
+      $("gapBody").textContent = `${out.covered.length} of ${out.total_skills} skills are shown in your experience. `
+        + `${out.missing.length} are missing and ${out.weak.length} are only mentioned without evidence.`;
+    }
     $("missingCount").textContent = out.missing.length;
     $("weakCount").textContent = out.weak.length;
     $("coveredCount").textContent = out.covered.length;
@@ -592,6 +657,102 @@
       btn.disabled = false; btn.textContent = "Find gaps";
     }
   });
+
+  // ---------- Career guide ----------
+  const careerState = { priority: "balanced", current: null };
+
+  function dots(value) {
+    return `<span class="dots" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<span class="${i <= value ? "on" : ""}"></span>`).join("")}</span>`;
+  }
+
+  function jobCard(j) {
+    return `<div class="career-job"><h4>${esc(j.title)}</h4><div class="sector">${esc(j.sector)}</div>` +
+      `<div class="ratings"><span>${dots(j.earning)}Earning: ${esc(j.earning_label)}</span>` +
+      `<span>${dots(j.balance)}Work-life: ${esc(j.balance_label)}</span></div>` +
+      `<p>${esc(j.note)}</p></div>`;
+  }
+
+  function renderGuide(g) {
+    careerState.current = g.id;
+    $("careerName").textContent = g.name;
+    $("careerLevel").textContent = g.level.charAt(0).toUpperCase() + g.level.slice(1);
+    $("careerSummary").textContent = g.summary;
+    $("careerEntry").textContent = g.entry_path;
+    $("careerStudy").textContent = g.further_study;
+    $("careerJobs").innerHTML = g.jobs.map(jobCard).join("");
+    $("careerDisclaimer").textContent = g.disclaimer;
+    $("careerResults").classList.remove("hidden");
+  }
+
+  function setPriority(priority) {
+    careerState.priority = priority;
+    document.querySelectorAll("[data-priority]").forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset.priority === priority));
+    if (careerState.current) loadGuide(careerState.current);
+  }
+
+  async function loadGuide(id) {
+    const res = await fetch(`${API_BASE}/careers/guide/${encodeURIComponent(id)}?priority=${careerState.priority}`);
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    renderGuide(await res.json());
+  }
+
+  async function searchCareers(query) {
+    const q = (query || "").trim();
+    if (!q) { $("careerHelp").textContent = "Type a course name or keyword first."; return; }
+    const res = await fetch(`${API_BASE}/careers/search?q=${encodeURIComponent(q)}&priority=${careerState.priority}`);
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const { results } = await res.json();
+    if (!results.length) {
+      $("careerResults").classList.add("hidden");
+      $("careerHelp").textContent = "No course matched that. Try a name such as B.Tech, MBA, nursing or hotel management.";
+      return;
+    }
+    $("careerHelp").textContent = "";
+    renderGuide(results[0]);
+    $("careerRelated").innerHTML = results.slice(1).map((r) =>
+      `<button class="chip" data-id="${esc(r.id)}">${esc(r.name)}</button>`).join("");
+  }
+
+  async function loadCareerChips() {
+    try {
+      const res = await fetch(`${API_BASE}/careers/qualifications`);
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      const { qualifications } = await res.json();
+      $("careerChips").innerHTML = qualifications.map((q) =>
+        `<button class="chip" data-id="${esc(q.id)}">${esc(q.name)}</button>`).join("");
+    } catch (e) {
+      $("careerChips").innerHTML = '<span class="muted">Courses could not be loaded.</span>';
+    }
+  }
+
+  $("careerSearch").addEventListener("click", () => searchCareers($("careerQuery").value).catch(() => alert("Could not search courses.")));
+  $("careerQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") $("careerSearch").click(); });
+  document.querySelectorAll("[data-priority]").forEach((b) =>
+    b.addEventListener("click", () => setPriority(b.dataset.priority)));
+  $("careerChips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-id]");
+    if (b) loadGuide(b.dataset.id).catch(() => alert("Could not load that course."));
+  });
+  $("careerRelated").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-id]");
+    if (b) loadGuide(b.dataset.id).catch(() => alert("Could not load that course."));
+  });
+  $("careerTop").addEventListener("click", async () => {
+    try {
+      const res = await fetch(`${API_BASE}/careers/rank?priority=${careerState.priority}&limit=10`);
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      const { results } = await res.json();
+      $("careerTopList").innerHTML = results.map((j, i) =>
+        `<div class="career-job"><h4>${i + 1}. ${esc(j.title)}</h4>` +
+        `<div class="sector">${esc(j.qualification)}</div>` +
+        `<div class="ratings"><span>${dots(j.earning)}Earning: ${esc(j.earning_label)}</span>` +
+        `<span>${dots(j.balance)}Work-life: ${esc(j.balance_label)}</span></div></div>`).join("");
+    } catch (e) {
+      alert("Could not load top careers.");
+    }
+  });
+  loadCareerChips();
 
   // ---------- Coach ----------
   function addBubble(role, text, pending = false) {
