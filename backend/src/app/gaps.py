@@ -1,97 +1,268 @@
 """
 Gap analysis in two modes:
 
-* role:  compares the resume against a benchmark skill profile for a role
-         (commonly expected skills for that role, not any employer's list).
-* jd:    compares the resume against a specific job description.
+* role: compares the resume against a benchmark skill profile for a role
+        (commonly expected skills for that role, not any employer's list).
+* jd:   compares the resume against a specific job description.
 
-Each gap is classified as:
-  missing  - the skill does not appear in the resume at all
-  weak     - it appears, but not in any experience bullet (only in lists or headings)
-  covered  - it appears in at least one experience bullet
+Each skill is classified as:
+  missing  - the skill does not appear anywhere in the resume
+  weak     - it appears, but only outside the experience/projects sections
+             (for example in the skills list or the profile)
+  covered  - it appears in the experience or projects section
+
+Only skills in SKILL_ALIASES are recognised. A JD term outside that list is
+not reported; add it to SKILL_ALIASES to include it.
 """
+
 import re
 
-# Canonical skill -> accepted spellings in text (lowercase).
+# Canonical skill -> accepted spellings (lowercase). Matching uses word boundaries.
 SKILL_ALIASES = {
-    "python": ["python"], "fastapi": ["fastapi"], "flask": ["flask"], "django": ["django"],
-    "java": ["java"], "go": ["golang", " go "], "sql": ["sql"], "postgresql": ["postgresql", "postgres"],
-    "mongodb": ["mongodb", "mongo"], "redis": ["redis"], "docker": ["docker"],
-    "kubernetes": ["kubernetes", "k8s"], "terraform": ["terraform"], "aws": ["aws", "amazon web services"],
-    "azure": ["azure"], "gcp": ["gcp", "google cloud"], "ci/cd": ["ci/cd", "ci cd", "github actions", "jenkins", "gitlab ci"],
-    "git": ["git"], "linux": ["linux"],
-    "pytorch": ["pytorch"], "tensorflow": ["tensorflow"], "machine learning": ["machine learning"],
-    "deep learning": ["deep learning"], "nlp": ["nlp", "natural language processing"],
-    "llm": ["llm", "large language model"], "rag": ["rag", "retrieval-augmented", "retrieval augmented"],
-    "langchain": ["langchain"], "langgraph": ["langgraph"], "bedrock": ["bedrock", "aws bedrock"],
-    "vector database": ["milvus", "pinecone", "weaviate", "vector database", "faiss", "qdrant"],
-    "hybrid search": ["hybrid search", "bm25"], "reranking": ["reranking", "re-ranking", "reranker"],
-    "evaluation": ["ragas", "deepeval", "evaluation", "evals"],
-    "prompt engineering": ["prompt engineering", "prompt design"],
-    "mlops": ["mlops", "mlflow", "model deployment"],
-    "observability": ["observability", "phoenix", "opentelemetry", "monitoring"],
+    # Languages
+    "python": ["python"],
+    "java": ["java"],
+    "go": ["golang", " go "],
+    "javascript": ["javascript"],
+    "typescript": ["typescript"],
+    "c#": ["c#"],
+    ".net": [".net"],
+    "rust": ["rust"],
+    "scala": ["scala"],
+    "kotlin": ["kotlin"],
+    "ruby": ["ruby"],
+    "c++": ["c++"],
+    # Web and APIs
+    "fastapi": ["fastapi"],
+    "flask": ["flask"],
+    "django": ["django"],
+    "spring boot": ["spring boot", "spring"],
+    "node.js": ["node.js", "nodejs", "node js"],
+    "react": ["react"],
+    "rest api": ["rest api", "restful", "rest apis"],
+    "graphql": ["graphql"],
+    "grpc": ["grpc"],
+    "websockets": ["websocket"],
+    "microservices": ["microservice"],
+    "oauth": ["oauth"],
+    "jwt": ["jwt"],
+    "security": ["security", "authentication", "encryption"],
+    # Data stores and messaging
+    "sql": ["sql", "postgresql", "postgres", "mysql", "sqlite"],
+    "postgresql": ["postgresql", "postgres"],
+    "mongodb": ["mongodb", "mongo"],
+    "redis": ["redis"],
+    "elasticsearch": ["elasticsearch", "opensearch"],
+    "kafka": ["kafka"],
+    "rabbitmq": ["rabbitmq"],
+    "celery": ["celery"],
+    "neo4j": ["neo4j", "graph database"],
+    "vector database": [
+        "milvus",
+        "pinecone",
+        "weaviate",
+        "vector database",
+        "faiss",
+        "qdrant",
+        "pgvector",
+    ],
+    "snowflake": ["snowflake"],
+    "bigquery": ["bigquery"],
+    "spark": ["spark", "pyspark"],
+    "airflow": ["airflow"],
+    "dbt": ["dbt"],
+    "etl": ["etl", "data pipeline", "data pipelines"],
+    "pandas": ["pandas"],
+    # Cloud and infrastructure
+    "aws": ["aws", "amazon web services"],
+    "azure": ["azure"],
+    "gcp": ["gcp", "google cloud"],
+    "bedrock": ["bedrock", "aws bedrock"],
+    "sagemaker": ["sagemaker"],
+    "lambda": ["lambda", "serverless"],
+    "s3": ["s3"],
+    "docker": ["docker"],
+    "kubernetes": ["kubernetes", "k8s"],
+    "terraform": ["terraform"],
+    "ci/cd": ["ci/cd", "ci cd", "github actions", "jenkins", "gitlab ci", "circleci"],
+    "git": ["git"],
+    "linux": ["linux"],
+    "nginx": ["nginx"],
+    # Observability and quality
+    "observability": [
+        "observability",
+        "opentelemetry",
+        "phoenix",
+        "monitoring",
+        "tracing",
+    ],
+    "prometheus": ["prometheus", "grafana"],
+    "testing": ["unit test", "pytest", "integration test", "test suite", "testing"],
+    "code review": ["code review", "reviewed code", "pull request review"],
+    "scalability": ["scalab", "throughput", "concurrent users", "high availability"],
     "system design": ["system design", "distributed systems"],
     "architecture": ["architecture", "architected", "architect"],
+    "cost optimisation": [
+        "cost optimi",
+        "cost reduction",
+        "reduced cost",
+        "reduced llm cost",
+    ],
+    # Machine learning and LLMs
+    "machine learning": ["machine learning"],
+    "deep learning": ["deep learning"],
+    "pytorch": ["pytorch"],
+    "tensorflow": ["tensorflow"],
+    "scikit-learn": ["scikit-learn", "sklearn"],
+    "xgboost": ["xgboost"],
+    "nlp": ["nlp", "natural language processing"],
+    "computer vision": ["computer vision"],
+    "huggingface": ["hugging face", "huggingface", "transformers"],
+    "mlops": ["mlops", "mlflow", "model deployment", "model serving"],
+    "fine-tuning": ["fine-tun", "finetun"],
+    "llm": ["llm", "large language model"],
+    "rag": ["rag", "retrieval-augmented", "retrieval augmented"],
+    "langchain": ["langchain"],
+    "langgraph": ["langgraph"],
+    "openai": ["openai", "gpt"],
+    "embeddings": ["embedding"],
+    "hybrid search": ["hybrid search", "bm25"],
+    "reranking": ["reranking", "re-ranking", "reranker"],
+    "evaluation": ["ragas", "deepeval", "evaluation", "evals"],
+    "prompt engineering": ["prompt engineering", "prompt design"],
+    "ocr": ["ocr", "tesseract"],
+    # Analytics and BI
+    "tableau": ["tableau"],
+    "power bi": ["power bi"],
+    "statistics": ["statistic", "hypothesis test"],
+    "a/b testing": ["a/b test", "ab test", "experimentation"],
+    # Leadership and process
     "mentoring": ["mentoring", "mentor", "mentored", "coached"],
-    "code review": ["code review", "reviewed code", "pull request reviews"],
-    "testing": ["unit test", "pytest", "integration test", "test suite", "testing"],
-    "scalability": ["scalab", "throughput", "concurrent users"],
-    "security": ["security", "authentication", "oauth", "iam"],
-    "cost optimisation": ["cost optimi", "cost reduction", "reduced cost", "reduced llm cost"],
     "stakeholder management": ["stakeholder", "cross-functional"],
-    "roadmap": ["roadmap"], "hiring": ["hiring", "interviewed candidates"],
-    "pandas": ["pandas"], "spark": ["spark", "pyspark"], "airflow": ["airflow"],
-    "react": ["react"], "node.js": ["node.js", "nodejs", "node js"],
-    "websockets": ["websocket"], "celery": ["celery"], "rabbitmq": ["rabbitmq"],
-    "neo4j": ["neo4j", "graph database"], "ocr": ["ocr", "tesseract"],
+    "roadmap": ["roadmap"],
+    "hiring": ["hiring", "interviewed candidates"],
+    "agile": ["agile", "scrum"],
+    "documentation": ["documentation", "documented"],
 }
 
 ROLE_PROFILES = {
     "AI Engineer": [
-        "python", "llm", "rag", "langchain", "langgraph", "bedrock", "vector database",
-        "hybrid search", "evaluation", "prompt engineering", "fastapi", "docker", "postgresql", "git",
+        "python",
+        "llm",
+        "rag",
+        "langchain",
+        "langgraph",
+        "bedrock",
+        "vector database",
+        "hybrid search",
+        "evaluation",
+        "prompt engineering",
+        "fastapi",
+        "docker",
+        "postgresql",
+        "git",
     ],
     "Senior AI Engineer / Tech Lead": [
-        "python", "llm", "rag", "langgraph", "bedrock", "evaluation", "system design",
-        "architecture", "mentoring", "code review", "testing", "ci/cd", "observability",
-        "cost optimisation", "stakeholder management", "docker", "kubernetes",
+        "python",
+        "llm",
+        "rag",
+        "langgraph",
+        "bedrock",
+        "evaluation",
+        "system design",
+        "architecture",
+        "mentoring",
+        "code review",
+        "testing",
+        "ci/cd",
+        "observability",
+        "cost optimisation",
+        "stakeholder management",
+        "docker",
+        "kubernetes",
     ],
     "AI Architect": [
-        "architecture", "system design", "scalability", "security", "observability",
-        "cost optimisation", "kubernetes", "aws", "terraform", "vector database",
-        "evaluation", "stakeholder management", "roadmap", "llm", "rag",
+        "architecture",
+        "system design",
+        "scalability",
+        "security",
+        "observability",
+        "cost optimisation",
+        "kubernetes",
+        "aws",
+        "terraform",
+        "vector database",
+        "evaluation",
+        "stakeholder management",
+        "roadmap",
+        "llm",
+        "rag",
     ],
     "ML Engineer": [
-        "python", "pytorch", "tensorflow", "machine learning", "deep learning", "mlops",
-        "docker", "kubernetes", "aws", "evaluation", "sql", "git",
+        "python",
+        "pytorch",
+        "tensorflow",
+        "machine learning",
+        "deep learning",
+        "mlops",
+        "docker",
+        "kubernetes",
+        "aws",
+        "evaluation",
+        "sql",
+        "git",
     ],
     "Backend Engineer (Python)": [
-        "python", "fastapi", "postgresql", "redis", "docker", "aws", "testing", "git",
-        "celery", "rabbitmq", "ci/cd", "system design",
+        "python",
+        "fastapi",
+        "postgresql",
+        "redis",
+        "docker",
+        "aws",
+        "testing",
+        "git",
+        "celery",
+        "rabbitmq",
+        "ci/cd",
+        "system design",
     ],
 }
 
-
-def _pattern(term: str) -> re.Pattern:
-    return re.compile(r"(?<![a-z0-9])(?:" + "|".join(re.escape(a.strip()) for a in SKILL_ALIASES[term]) + r")(?![a-z0-9])")
-
-
-_EXPERIENCE_HEADING = re.compile(r"(professional\s+experience|work\s+experience|experience|projects?)", re.I)
-_END_HEADING = re.compile(r"\b(education|certifications?|awards?|skills)\b", re.I)
+# Section headings, matched case-sensitively so a word like "experience" in the
+# profile sentence does not count. PDF text often has headings inline, so no
+# line anchors are used.
+_START_UPPER = re.compile(
+    r"\b(PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|EMPLOYMENT HISTORY"
+    r"|EXPERIENCE|PROJECTS)\b"
+)
+_START_TITLE = re.compile(
+    r"\b(Professional Experience|Work Experience|Employment History"
+    r"|Experience|Projects)\b"
+)
+_END_UPPER = re.compile(
+    r"\b(EDUCATION|CERTIFICATIONS?|AWARDS|SKILLS|LANGUAGES|PUBLICATIONS)\b"
+)
+_END_TITLE = re.compile(
+    r"\b(Education|Certifications?|Awards|Skills|Languages|Publications)\b"
+)
 
 
 def _evidence_text(text: str) -> str:
-    """Text where skills count as demonstrated: the experience and project sections.
+    """Lowercased text of the experience and project sections.
 
-    PDF extraction puts bullets inline, so sections are found by their headings.
-    If no experience heading is found, the whole resume is used.
+    If no experience heading is found, the whole resume counts as evidence.
     """
-    m = _EXPERIENCE_HEADING.search(text)
+    m = _START_UPPER.search(text) or _START_TITLE.search(text)
     if not m:
         return text.lower()
-    tail = text[m.end():]
-    end = _END_HEADING.search(tail)
-    return (tail[:end.start()] if end else tail).lower()
+    tail = text[m.end() :]
+    end = _END_UPPER.search(tail) or _END_TITLE.search(tail)
+    return (tail[: end.start()] if end else tail).lower()
+
+
+def _pattern(term: str) -> re.Pattern:
+    alts = "|".join(re.escape(a.strip()) for a in SKILL_ALIASES[term])
+    return re.compile(r"(?<![a-z0-9])(?:" + alts + r")(?![a-z0-9])")
 
 
 def classify(text: str, terms: list) -> dict:
@@ -113,41 +284,17 @@ def classify(text: str, terms: list) -> dict:
 
 def _advice(term: str, status: str) -> str:
     if status == "missing":
-        return f"Not in your resume. Add it only if you have used {term}; otherwise plan a small project or course before applying."
+        return (
+            f"Not in your resume. Add it only if you have used {term}; "
+            "otherwise plan a small project or course before applying."
+        )
     if status == "weak":
-        return f"Mentioned, but not shown in your experience. If you used {term} at work, add a bullet with what you built and the result."
+        return (
+            "Mentioned, but not shown in your experience. "
+            f"If you used {term} at work, add a bullet with what you built "
+            "and the result."
+        )
     return ""
-
-
-def role_gaps(text: str, role: str) -> dict:
-    if role not in ROLE_PROFILES:
-        raise ValueError(f"Unknown role: {role}")
-    terms = ROLE_PROFILES[role]
-    res = classify(text, terms)
-    total = len(terms)
-    return _result("role", role, total, res)
-
-
-def _jd_terms(jd_text: str) -> dict:
-    """Skills named in the job description, with how often each appears."""
-    lower = jd_text.lower()
-    counts = {}
-    for term in SKILL_ALIASES:
-        n = len(_pattern(term).findall(lower))
-        if n:
-            counts[term] = n
-    return counts
-
-
-def jd_gaps(text: str, jd_text: str) -> dict:
-    counts = _jd_terms(jd_text)
-    terms = sorted(counts, key=lambda t: -counts[t])
-    res = classify(text, terms)
-    result = _result("jd", None, len(terms), res)
-    for group in ("missing", "weak"):
-        for item in result[group]:
-            item["priority"] = "high" if counts[item["skill"]] >= 2 else "normal"
-    return result
 
 
 def _result(mode, role, total, res) -> dict:
@@ -165,3 +312,31 @@ def _result(mode, role, total, res) -> dict:
         "weak": items("weak"),
         "covered": [{"skill": t, "advice": ""} for t in res["covered"]],
     }
+
+
+def role_gaps(text: str, role: str) -> dict:
+    if role not in ROLE_PROFILES:
+        raise ValueError(f"Unknown role: {role}")
+    terms = ROLE_PROFILES[role]
+    return _result("role", role, len(terms), classify(text, terms))
+
+
+def _jd_terms(jd_text: str) -> dict:
+    """Recognised skills named in the job description, with how often each appears."""
+    lower = jd_text.lower()
+    counts = {}
+    for term in SKILL_ALIASES:
+        n = len(_pattern(term).findall(lower))
+        if n:
+            counts[term] = n
+    return counts
+
+
+def jd_gaps(text: str, jd_text: str) -> dict:
+    counts = _jd_terms(jd_text)
+    terms = sorted(counts, key=lambda t: -counts[t])
+    result = _result("jd", None, len(terms), classify(text, terms))
+    for group in ("missing", "weak"):
+        for item in result[group]:
+            item["priority"] = "high" if counts[item["skill"]] >= 2 else "normal"
+    return result

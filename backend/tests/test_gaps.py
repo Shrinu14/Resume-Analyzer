@@ -2,7 +2,8 @@ import importlib.util
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location(
-    "gaps", Path(__file__).resolve().parents[1] / "src" / "app" / "gaps.py")
+    "gaps", Path(__file__).resolve().parents[1] / "src" / "app" / "gaps.py"
+)
 gaps = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gaps)
 

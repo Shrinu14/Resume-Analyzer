@@ -60,7 +60,7 @@ The ATS score is a practical checklist, not the score of any specific company's 
 
 ## Frontend
 
-The frontend is a single static page in `frontend/index.html`. Set `API_BASE` at the top of its script to your backend URL, then open the file locally or deploy the `frontend/` folder to Vercel.
+The frontend is a single static page in `frontend/index.html`. Locally it calls `http://localhost:8001`. A deployed page calls `PRODUCTION_API` in its script, which is set to the Render backend URL (`https://fitmark-backend.onrender.com` by default). Change that constant if Render assigns a different URL, then deploy the `frontend/` folder to Vercel.
 
 ## Deployment
 

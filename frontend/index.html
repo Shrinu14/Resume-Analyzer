@@ -342,7 +342,12 @@
 
 <script>
   // Backend URL. Replace with your deployed backend, e.g. https://fitmark-backend.onrender.com
-  const API_BASE = "http://localhost:8001";
+  // Local development talks to the backend on port 8001. A deployed page talks to
+  // the Render service named fitmark-backend in render.yaml. If Render gives the
+  // service a different URL, change PRODUCTION_API below.
+  const PRODUCTION_API = "https://fitmark-backend.onrender.com";
+  const IS_LOCAL = ["localhost", "127.0.0.1", ""].includes(location.hostname);
+  const API_BASE = IS_LOCAL ? "http://localhost:8001" : PRODUCTION_API;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
