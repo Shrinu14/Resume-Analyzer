@@ -94,9 +94,15 @@ def test_api_search_endpoint():
 
 
 def test_api_guide_endpoint_and_errors():
-    assert client.get("/careers/guide/hotel", params={"priority": "balance"}).status_code == 200
+    assert (
+        client.get("/careers/guide/hotel", params={"priority": "balance"}).status_code
+        == 200
+    )
     assert client.get("/careers/guide/unknown-course").status_code == 404
-    assert client.get("/careers/guide/hotel", params={"priority": "fame"}).status_code == 400
+    assert (
+        client.get("/careers/guide/hotel", params={"priority": "fame"}).status_code
+        == 400
+    )
 
 
 def test_api_rank_endpoint():

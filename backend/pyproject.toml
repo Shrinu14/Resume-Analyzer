@@ -56,6 +56,10 @@ line-length = 88
 select = ["E", "F", "W"]
 exclude = ["tests/"]
 
+[tool.ruff.lint.per-file-ignores]
+# careers.py is curated prose; long lines are the text itself.
+"src/app/careers.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.10"
 ignore_missing_imports = true

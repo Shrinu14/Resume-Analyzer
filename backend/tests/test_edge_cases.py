@@ -16,18 +16,23 @@ def _docx(lines):
         doc.add_paragraph(line)
     buf = io.BytesIO()
     doc.save(buf)
-    return ("resume.docx", buf.getvalue(),
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    return (
+        "resume.docx",
+        buf.getvalue(),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
 
 
-GOOD = _docx([
-    "Asha Rao",
-    "SKILLS Python, Docker",
-    "PROFESSIONAL EXPERIENCE",
-    "- Built Python services deployed with Docker.",
-    "EDUCATION",
-    "B.E. Computer Science",
-])
+GOOD = _docx(
+    [
+        "Asha Rao",
+        "SKILLS Python, Docker",
+        "PROFESSIONAL EXPERIENCE",
+        "- Built Python services deployed with Docker.",
+        "EDUCATION",
+        "B.E. Computer Science",
+    ]
+)
 
 
 def test_empty_resume_text_gives_zero_coverage_without_error():
@@ -37,7 +42,9 @@ def test_empty_resume_text_gives_zero_coverage_without_error():
 
 
 def test_jd_with_no_recognised_terms_has_zero_total():
-    res = jd_gaps("Python developer", "Looking for a friendly, hardworking team member.")
+    res = jd_gaps(
+        "Python developer", "Looking for a friendly, hardworking team member."
+    )
     assert res["total_skills"] == 0
     assert res["coverage"] == 0
     assert res["missing"] == [] and res["weak"] == [] and res["covered"] == []
@@ -50,13 +57,15 @@ def test_jd_terms_are_case_insensitive():
 
 
 def test_very_long_jd_is_handled():
-    jd = ("We need Python and Kubernetes engineers. " * 2000)
+    jd = "We need Python and Kubernetes engineers. " * 2000
     res = jd_gaps("Python", jd)
     assert res["total_skills"] >= 2
 
 
 def test_unicode_text_does_not_break_matching():
-    res = jd_gaps("Python ✓ résumé 日本語", "Python developer with Docker — ✓ naïve café")
+    res = jd_gaps(
+        "Python ✓ résumé 日本語", "Python developer with Docker — ✓ naïve café"
+    )
     assert res["total_skills"] >= 1
 
 
@@ -72,7 +81,9 @@ def test_unsupported_file_type_is_rejected():
 def test_corrupt_docx_is_rejected_cleanly():
     res = client.post(
         "/gaps/role",
-        files={"file": ("resume.docx", b"not really a docx", "application/octet-stream")},
+        files={
+            "file": ("resume.docx", b"not really a docx", "application/octet-stream")
+        },
         data={"role": "AI Engineer"},
     )
     assert res.status_code in (400, 422)
@@ -84,7 +95,9 @@ def test_missing_role_field_is_rejected():
 
 
 def test_role_name_with_extra_spaces_is_rejected_or_trimmed():
-    res = client.post("/gaps/role", files={"file": GOOD}, data={"role": "  AI Engineer  "})
+    res = client.post(
+        "/gaps/role", files={"file": GOOD}, data={"role": "  AI Engineer  "}
+    )
     assert res.status_code in (200, 400)
     if res.status_code == 200:
         assert res.json()["role"].strip() == "AI Engineer"
@@ -113,17 +126,23 @@ def test_skill_word_inside_other_word_does_not_match():
     names = [m["skill"] for group in ("missing", "weak", "covered") for m in res[group]]
     assert "sql" in names  # PostgreSQL and MySQL both count as SQL
     res2 = jd_gaps("Engineer", "We use scalable systems.")
-    names2 = [m["skill"] for group in ("missing", "weak", "covered") for m in res2[group]]
+    names2 = [
+        m["skill"] for group in ("missing", "weak", "covered") for m in res2[group]
+    ]
     assert "tax compliance" not in names2
 
 
 def test_jd_longer_than_limit_is_400():
-    res = client.post("/gaps/jd", files={"file": GOOD}, data={"jd_text": "Python " * 5000})
+    res = client.post(
+        "/gaps/jd", files={"file": GOOD}, data={"jd_text": "Python " * 5000}
+    )
     assert res.status_code == 400
 
 
 def test_extract_rejects_unsupported_file_with_400():
-    res = client.post("/resume/extract", files={"file": ("bad.txt", b"hello", "text/plain")})
+    res = client.post(
+        "/resume/extract", files={"file": ("bad.txt", b"hello", "text/plain")}
+    )
     assert res.status_code == 400
 
 
