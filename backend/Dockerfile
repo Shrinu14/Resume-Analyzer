@@ -1,43 +1,38 @@
 ###############################
-#   Resume-Analyzer Backend   #
-#   Dockerfile (configurable) #
+#   Fitmark backend           #
+#   Dockerfile                #
 ###############################
 
-# ---- Base image ----
 FROM python:3.11-slim
 
-# ---- Environment ----
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/root/.local/bin:$PATH" \
-    PYTHONPATH=/app \
-    PORT=8001                
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app
+
 WORKDIR /app
 
-# ---- OS packages (Java + OCR deps) ----
-RUN apt-get update && apt-get install -y \
-    default-jre-headless \
-    tesseract-ocr \
-    poppler-utils \
-    libgl1 \
-    build-essential \
-    curl \
- && apt-get clean && rm -rf /var/lib/apt/lists/*
+# OS packages: Java for LanguageTool, Tesseract for OCR, Poppler for PDF tools
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      default-jre-headless \
+      tesseract-ocr \
+      poppler-utils \
+      libgl1 \
+      build-essential \
+      curl \
+ && rm -rf /var/lib/apt/lists/*
 
-# ---- Install uv (faster pip) ----
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+# Python dependencies first, so code changes do not reinstall everything
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+ && python -m spacy download en_core_web_sm
 
-# ---- Copy project ----
+# Application code
 COPY . .
 
-# ---- Python dependencies ----
-RUN uv pip install --system --no-cache-dir -r requirements.txt
+# Render sets PORT; 8001 is used locally
+ENV PORT=8001
+EXPOSE 8001
 
-# ---- spaCy model ----
-RUN python -m spacy download en_core_web_sm
-
-# ---- Expose configurable port ----
-EXPOSE ${PORT}
-
-# ---- Start FastAPI ----
-CMD ["sh", "-c", "uvicorn src.app.api:app --host 0.0.0.0 --port $PORT"]
+CMD ["sh", "-c", "uvicorn src.app.api:app --host 0.0.0.0 --port ${PORT}"]

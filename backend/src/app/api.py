@@ -20,11 +20,17 @@ app = FastAPI(
 )
 
 # Allow frontend to connect (CORS)
+# Origins allowed to call the API. Set ALLOWED_ORIGINS in production to the
+# Vercel frontend URL, comma separated, for example https://fitmark.vercel.app.
+# Requests carry no cookies, so credentials are not allowed.
+_allowed = [
+    o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Set frontend domain in production
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=_allowed or ["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
