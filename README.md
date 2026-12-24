@@ -38,7 +38,6 @@ pytest
 
 | Variable | Purpose |
 |---|---|
-| `MONGO_URI` | MongoDB connection string |
 | `BEDROCK_MODEL_ID` | AWS Bedrock model used for feedback (checked first) |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | AWS credentials for Bedrock (read from environment only) |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI fallback for feedback |

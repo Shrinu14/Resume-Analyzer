@@ -6,8 +6,6 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /ping
     envVars:
-      - key: MONGO_URI
-        sync: false
       - key: BEDROCK_MODEL_ID
         sync: false
       - key: AWS_REGION
