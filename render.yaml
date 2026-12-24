@@ -18,3 +18,5 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false  # set to the Vercel frontend URL, e.g. https://fitmark.vercel.app
