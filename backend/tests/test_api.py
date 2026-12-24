@@ -80,3 +80,59 @@ def test_short_jd_is_400():
         "/gaps/jd", files={"file": _resume_upload()}, data={"jd_text": "too short"}
     )
     assert res.status_code == 400
+
+
+JD_TEXT = (
+    "Senior Data Engineer. Build Python pipelines on Kafka and Spark, "
+    "deploy services with Docker on AWS, and write SQL for analytics teams."
+)
+
+
+def _jd_docx(text=JD_TEXT):
+    import io
+    from docx import Document
+
+    doc = Document()
+    for line in text.splitlines():
+        doc.add_paragraph(line)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return ("jd.docx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+
+def test_jd_extract_reads_docx():
+    res = client.post("/jd/extract", files={"file": _jd_docx()})
+    assert res.status_code == 200
+    assert "Kafka" in res.json()["text"]
+
+
+def test_jd_extract_rejects_short_or_empty_document():
+    import io
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph("Hiring")
+    buf = io.BytesIO()
+    doc.save(buf)
+    res = client.post(
+        "/jd/extract",
+        files={"file": ("short.docx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+    )
+    assert res.status_code == 400
+    assert "No readable text" in res.json()["detail"]
+
+
+def test_jd_extract_rejects_unsupported_file():
+    res = client.post("/jd/extract", files={"file": ("notes.txt", b"plain text", "text/plain")})
+    assert res.status_code == 400
+
+
+def test_gaps_jd_accepts_text_extracted_from_document():
+    res = client.post("/jd/extract", files={"file": _jd_docx()})
+    jd = res.json()["text"]
+    gaps = client.post(
+        "/gaps/jd",
+        files={"file": _resume_upload()},
+        data={"jd_text": jd},
+    )
+    assert gaps.status_code == 200

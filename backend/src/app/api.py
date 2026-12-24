@@ -147,8 +147,8 @@ async def list_roles():
     return {"categories": ROLE_CATEGORIES, "roles": list(ROLE_PROFILES.keys())}
 
 
-async def _resume_text(file: UploadFile):
-    """Text of an uploaded resume. Unsupported or unreadable files give a 400."""
+async def _document_text(file: UploadFile, what: str):
+    """Text of an uploaded document. Unsupported or unreadable files give a 400."""
     try:
         path, file_type = await _with_upload(file)
     except ValueError as exc:
@@ -158,10 +158,29 @@ async def _resume_text(file: UploadFile):
     except (RuntimeError, ValueError):
         raise HTTPException(
             status_code=400,
-            detail="Could not read this file. Upload a PDF, DOCX or image of your resume.",
+            detail=f"Could not read this file. Upload a PDF, DOCX or image of your {what}.",
         )
     finally:
         _remove(path)
+
+
+async def _resume_text(file: UploadFile):
+    """Text of an uploaded resume. Unsupported or unreadable files give a 400."""
+    return await _document_text(file, "resume")
+
+
+@app.post("/jd/extract")
+async def extract_job_description(file: UploadFile = File(...)):
+    """Text of a job description uploaded as PDF, DOCX or image."""
+    text = await _document_text(file, "job description")
+    if len(text.strip()) < 40:
+        raise HTTPException(
+            status_code=400,
+            detail="No readable text found in this file. Try a text-based PDF or DOCX, or paste the text.",
+        )
+    if len(text) > 20000:
+        raise HTTPException(status_code=400, detail="Job description is too long (20,000 characters maximum).")
+    return {"text": text}
 
 
 @app.post("/gaps/role")

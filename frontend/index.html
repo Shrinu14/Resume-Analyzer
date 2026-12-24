@@ -243,8 +243,20 @@
       </div>
       <div>
         <label class="label" for="jd">Job description</label>
-        <textarea id="jd" placeholder="Paste the job description here"></textarea>
-        <div class="counter"><span id="count">0</span> characters</div>
+        <div class="seg" role="group" aria-label="Job description input">
+          <button type="button" id="jdModeText" aria-pressed="true">Paste text</button>
+          <button type="button" id="jdModeFile" aria-pressed="false">Upload document</button>
+        </div>
+        <div id="jdTextPanel" style="margin-top:10px">
+          <textarea id="jd" placeholder="Paste the job description here"></textarea>
+          <div class="counter"><span id="count">0</span> characters</div>
+        </div>
+        <div id="jdFilePanel" class="hidden" style="margin-top:10px">
+          <input type="file" id="jdFile" accept=".pdf,.docx,.jpg,.jpeg,.png" hidden>
+          <label class="btn secondary" for="jdFile">Choose job description file</label>
+          <small>PDF, DOCX, JPG or PNG. The text is filled into the box so you can check it.</small>
+        </div>
+        <div class="status" id="jdStatus"></div>
       </div>
     </div>
   </section>
@@ -452,6 +464,37 @@
 
   $("jd").addEventListener("input", (e) => { $("count").textContent = e.target.value.length; });
 
+  // ---------- Job description: paste text or upload a document ----------
+  function setJdMode(mode) {
+    $("jdModeText").setAttribute("aria-pressed", mode === "text");
+    $("jdModeFile").setAttribute("aria-pressed", mode === "file");
+    $("jdTextPanel").classList.toggle("hidden", mode !== "text");
+    $("jdFilePanel").classList.toggle("hidden", mode !== "file");
+    $("jdStatus").textContent = "";
+  }
+  $("jdModeText").addEventListener("click", () => setJdMode("text"));
+  $("jdModeFile").addEventListener("click", () => setJdMode("file"));
+
+  $("jdFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    $("jdStatus").textContent = `Reading ${file.name}...`;
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const res = await fetch(`${API_BASE}/jd/extract`, { method: "POST", body });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.detail || `status ${res.status}`);
+      $("jd").value = out.text;
+      $("count").textContent = out.text.length;
+      setJdMode("text");
+      $("jdStatus").textContent = `Loaded from ${file.name}. Check the text below before you run an analysis.`;
+    } catch (err) {
+      $("jdStatus").textContent = "Could not read the job description. " + err.message;
+    }
+  });
+
   // ---------- Tabs ----------
   document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
@@ -504,7 +547,7 @@
   $("runMatch").addEventListener("click", async () => {
     if (needResume()) return;
     const jd = $("jd").value.trim();
-    if (!jd) return alert("Paste the job description first.");
+    if (!jd) return alert("Paste or upload the job description first.");
     const btn = $("runMatch");
     btn.disabled = true; btn.textContent = "Checking...";
     const body = new FormData();
@@ -643,7 +686,7 @@
       url = `${API_BASE}/gaps/role`;
     } else {
       const jd = $("jd").value.trim();
-      if (jd.length < 40) { btn.disabled = false; btn.textContent = "Find gaps"; return alert("Paste the full job description in the box above first."); }
+      if (jd.length < 40) { btn.disabled = false; btn.textContent = "Find gaps"; return alert("Paste or upload the full job description first."); }
       body.append("jd_text", jd);
       url = `${API_BASE}/gaps/jd`;
     }
