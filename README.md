@@ -74,3 +74,8 @@ The frontend is a single static page in `frontend/index.html`. Locally it calls 
 ## License
 
 See LICENSE.
+
+## Deployment notes
+
+- `ALLOWED_ORIGINS`: comma-separated frontend URLs allowed to call the API (for example the Vercel URL).
+- `MATCH_ENABLED`: set to `false` on hosts without enough memory for the Match models (the free Render plan). Match then shows a message; gap analysis, career guide, ATS check and resume coach keep working. Set to `true` on a plan with at least 2 GB RAM.

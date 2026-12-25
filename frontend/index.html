@@ -555,7 +555,10 @@
     body.append("jd_text", jd);
     try {
       const res = await fetch(`${API_BASE}/analyze/`, { method: "POST", body });
-      if (!res.ok) throw new Error(`status ${res.status}`);
+      if (!res.ok) {
+        const out = await res.json().catch(() => ({}));
+        throw new Error(out.detail || `status ${res.status}`);
+      }
       renderMatch(await res.json());
     } catch (err) {
       alert("Could not run the match check. " + err.message);

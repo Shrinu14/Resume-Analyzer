@@ -4,7 +4,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from tempfile import NamedTemporaryFile
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
-from main import analyze_resume_pipeline
 from src.app.utils import infer_file_type, clean_text
 from src.app.parser import extract_text
 from src.app.ats import analyze_ats, pdf_fonts, docx_fonts
@@ -12,6 +11,11 @@ from src.app.assistant import answer_chat
 from src.app.gaps import role_gaps, jd_gaps
 from src.app.roles import ROLE_CATEGORIES, ROLE_PROFILES
 from src.app import careers
+
+# The Match score needs large ML models (torch, spaCy, LanguageTool). Set
+# MATCH_ENABLED=false on hosts without enough memory (e.g. Render free); the
+# other features do not need these models and keep working.
+MATCH_ENABLED = os.getenv("MATCH_ENABLED", "true").lower() == "true"
 
 app = FastAPI(
     title="Resume Analyzer API",
@@ -46,6 +50,14 @@ async def analyze_resume(file: UploadFile = File(...), jd_text: str = Form(...))
     """
     Accepts a resume file and a job description (text), returns analysis result.
     """
+    if not MATCH_ENABLED:
+        raise HTTPException(
+            status_code=503,
+            detail="Match score is not available on this deployment. The other checks still work.",
+        )
+    # Imported here, not at startup, so the models load only when Match is used.
+    from main import analyze_resume_pipeline
+
     file_type = infer_file_type(file.filename)
 
     tmp_path = None

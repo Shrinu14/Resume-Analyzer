@@ -5,9 +5,12 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /ping
+    plan: free
     envVars:
       - key: BEDROCK_MODEL_ID
         sync: false
+      - key: MATCH_ENABLED
+        value: "false"  # free plan has too little memory for the Match models; set "true" on a bigger plan
       - key: AWS_REGION
         value: us-east-1
       - key: AWS_ACCESS_KEY_ID
